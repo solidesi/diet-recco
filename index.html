@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diet Recco — Eat better, argue less</title>
+<style>
+  :root{
+    --bg:#0e1a13; --card:#16281e; --card2:#1d3427; --accent:#7ee2a8; --accent2:#f4c95d;
+    --text:#eaf6ee; --muted:#9db8a8; --danger:#f28b82; --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:radial-gradient(1200px 600px at 20% -10%, #1c3a28 0%, var(--bg) 55%); color:var(--text); min-height:100vh;}
+  .wrap{max-width:680px; margin:0 auto; padding:28px 20px 80px;}
+  header{text-align:center; margin-bottom:20px; position:relative;}
+  .logo{font-size:44px;}
+  h1{font-size:32px; letter-spacing:-.5px; margin-top:6px;}
+  h1 span{color:var(--accent);}
+  .tag{color:var(--muted); margin-top:8px; font-size:15px;}
+  .memode{position:absolute; top:0; right:0; font-size:11px; color:var(--muted); background:var(--card2); border:1px solid #2c4b39; border-radius:999px; padding:5px 10px; cursor:pointer; user-select:none;}
+  .memode.on{background:var(--accent2); color:#0e1a13; font-weight:700;}
+  .section{background:var(--card); border:1px solid #24402f; border-radius:var(--radius); padding:20px; margin-top:14px;}
+  .section h2{font-size:16.5px; margin-bottom:4px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:12px; line-height:1.5;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{background:var(--card2); border:1px solid #2c4b39; color:var(--text); border-radius:12px; padding:10px 14px; cursor:pointer; font-size:14px; transition:.15s;}
+  .chip small{display:block; color:var(--muted); font-size:11px; margin-top:2px;}
+  .chip:hover{transform:translateY(-2px); border-color:var(--accent);}
+  .chip.active{background:var(--accent); color:#0e1a13; font-weight:700; border-color:var(--accent);}
+  .chip.active small{color:#26402f;}
+  .chat{display:flex; flex-direction:column; gap:12px; margin-top:14px;}
+  .bubble{max-width:88%; padding:13px 16px; border-radius:16px; font-size:14.5px; line-height:1.5; animation:pop .25s ease;}
+  .bot{background:var(--card2); border:1px solid #2c4b39; align-self:flex-start; border-bottom-left-radius:4px;}
+  .me{background:var(--accent); color:#0e1a13; align-self:flex-end; border-bottom-right-radius:4px; font-weight:600;}
+  @keyframes pop{from{transform:scale(.94); opacity:0;} to{transform:scale(1); opacity:1;}}
+  .meal-name{font-weight:700; color:var(--accent2);}
+  .protein{font-size:12px; color:var(--muted);}
+  .btns{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  button{border:none; border-radius:10px; padding:9px 16px; font-size:13.5px; cursor:pointer; font-weight:700; transition:.15s; font-family:inherit;}
+  button:hover{transform:translateY(-1px);}
+  .yes{background:var(--accent); color:#0e1a13;}
+  .no{background:transparent; color:var(--danger); border:1px solid var(--danger);}
+  .ghost{background:var(--card2); color:var(--text); border:1px solid #2c4b39;}
+  .bar-wrap{margin-top:14px;}
+  .bar-label{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:6px;}
+  .bar{height:12px; background:#132c1e; border-radius:999px; overflow:hidden; border:1px solid #24402f;}
+  .bar-fill{height:100%; width:0%; background:linear-gradient(90deg,#4cc38a,var(--accent2)); border-radius:999px; transition:width .5s ease;}
+  .summary{white-space:pre-wrap; background:#132c1e; border-radius:12px; padding:14px; font-size:14px; margin-top:12px; border:1px dashed #2c4b39;}
+  .copy{background:var(--accent2); color:#0e1a13; margin-top:10px;}
+  .wa{background:#25D366; color:#fff; margin-top:10px; margin-left:8px;}
+  .stars{font-size:26px; margin-top:10px; cursor:pointer; user-select:none;}
+  .stars span{opacity:.35; transition:.1s;}
+  .stars span.lit{opacity:1;}
+  .plan-meal{background:var(--card2); border:1px solid #2c4b39; border-radius:12px; padding:12px 14px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .plan-meal .info{flex:1;}
+  .plan-meal .label{font-size:11px; color:var(--muted); letter-spacing:1px; text-transform:uppercase;}
+  .plan-meal .dish{font-weight:700; color:var(--accent2); font-size:14.5px; margin-top:2px;}
+  .plan-meal .pq{font-size:12px; color:var(--muted); margin-top:2px;}
+  .swap{background:transparent; border:1px solid #2c4b39; color:var(--accent); font-size:16px; padding:8px 11px; border-radius:10px;}
+  footer{text-align:center; color:var(--muted); font-size:12px; margin-top:40px; line-height:1.7;}
+  .hidden{display:none;}
+  .shake{animation:shake .4s;}
+  @keyframes shake{25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="memode" id="meToggle" title="Owner preset">👤 just me</div>
+    <div class="logo">🍛</div>
+    <h1>Diet <span>Recco</span></h1>
+    <div class="tag">Tell us about your day. We'll fight about the menu so your family doesn't have to.</div>
+  </header>
+
+  <div class="section" id="stepWho">
+    <h2>Who are we feeding today?</h2>
+    <div class="sub">Different humans, different rules. Kids especially — they have lawyers.</div>
+    <div class="chips" id="whoChips"></div>
+  </div>
+
+  <!-- ADULT FLOW -->
+  <div class="section hidden" id="stepAct">
+    <h2>How active are you today?</h2>
+    <div class="sub">Rule of thumb: ~0.8–1g protein per kg of body weight for normal days, 1.6–2g/kg if you train hard. We've done the math for a typical adult — just pick your day.</div>
+    <div class="chips" id="actChips"></div>
+  </div>
+
+  <div class="section hidden" id="stepDiet">
+    <h2>How do you eat?</h2>
+    <div class="sub">Every thali is a valid thali.</div>
+    <div class="chips" id="dietChips"></div>
+  </div>
+
+  <div class="section hidden" id="stepCuisine">
+    <h2>What are you craving?</h2>
+    <div class="sub">One tap. "Surprise me" mixes everything — chef's roulette.</div>
+    <div class="chips" id="cuisineChips"></div>
+  </div>
+
+  <div class="section hidden" id="stepStyle">
+    <h2>How do you want your plan?</h2>
+    <div class="sub">Full-day is great for deciding tomorrow's menu in 10 seconds and informing the kitchen tonight.</div>
+    <div class="chips" id="styleChips"></div>
+  </div>
+
+  <!-- KID FLOW -->
+  <div class="section hidden" id="stepKid">
+    <h2>What's the deal with the little one today?</h2>
+    <div class="sub">Pick your negotiation strategy. We've all been there.</div>
+    <div class="chips" id="kidChips"></div>
+  </div>
+  <div class="section hidden" id="stepKidDiet">
+    <h2>And the child eats…</h2>
+    <div class="chips" id="kidDietChips"></div>
+  </div>
+
+  <!-- DAY PLAN CARD -->
+  <div class="section hidden" id="planSection">
+    <h2 id="planTitle">⚡ Your Day Plan</h2>
+    <div class="sub" id="planSub"></div>
+    <div id="planMeals"></div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Protein-o-meter™</span><span id="pcountPlan">0 / 0g</span></div>
+      <div class="bar"><div class="bar-fill" id="pbarPlan"></div></div>
+    </div>
+    <div class="btns" style="margin-top:14px;">
+      <button class="yes" onclick="acceptPlan()">Love it, lock it ✅</button>
+      <button class="ghost" onclick="shufflePlan()">🎲 Shuffle everything</button>
+    </div>
+  </div>
+
+  <!-- CHAT (one-by-one) -->
+  <div class="section hidden" id="chatSection">
+    <h2>Negotiate with your meals</h2>
+    <div class="sub">Accept with grace, or reject and face the sass.</div>
+    <div class="chat" id="chat"></div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Protein-o-meter™</span><span id="pcount">0 / 0g</span></div>
+      <div class="bar"><div class="bar-fill" id="pbar"></div></div>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div class="section hidden" id="doneSection">
+    <h2>📋 The Food Brief</h2>
+    <div class="sub">Screenshot it, forward it to the kitchen ministry, stick it on the fridge.</div>
+    <div class="summary" id="summary"></div>
+    <button class="copy" onclick="copyBrief(event)">Copy the brief 📤</button>
+    <div style="margin-top:22px;">
+      <b style="font-size:15px;">Enjoyed this? Rate it, roast it, or both:</b>
+      <div class="stars" id="stars">
+        <span data-v="1">⭐</span><span data-v="2">⭐</span><span data-v="3">⭐</span><span data-v="4">⭐</span><span data-v="5">⭐</span>
+      </div>
+      <button class="wa" onclick="sendFeedback()">Send feedback on WhatsApp 💬</button>
+    </div>
+  </div>
+
+  <footer>
+    Diet Recco · a tiny experiment in eating better without eating boring 🌏<br>
+    POC v3 — your feedback literally shapes what this becomes.
+  </footer>
+</div>
+
+<script>
+/* =============== OPTIONS =============== */
+const WHO = [
+  {id:'adult', label:'🙋 An adult (me / us)', },
+  {id:'kid', label:'🧒 A kid (parent deciding)'}
+];
+const ACTIVITIES = [
+  {id:'rest',  label:'😴 Chill day', sub:'~60g protein', target:60, quip:"A rest day! Bold. The naps are basically cardio."},
+  {id:'light', label:'🚶 On my feet', sub:'walks, chores, yoga · ~75g', target:75, quip:"10,000 steps of pure household diplomacy. We'll fuel it."},
+  {id:'gym',   label:'🏋️ Gym / sport', sub:'~95g protein', target:95, quip:"Someone touched a dumbbell today! Protein privileges: unlocked."},
+  {id:'sport', label:'🏃 Hard training', sub:'run/ride/swim · ~115g', target:115, quip:"Athlete mode. Your muscles have filed a formal food request."}
+];
+const DIETS = [
+  {id:'veg', label:'🥦 Pure veg', quip:"Paneer, dal and soya are assembling. This is their moment."},
+  {id:'egg', label:'🥚 Veg + eggs', quip:"Eggs: the veg-adjacent overachievers."},
+  {id:'nonveg', label:'🍗 Everything', quip:"Full menu unlocked. The chicken is nervous."}
+];
+const CUISINES = [
+  {id:'any', label:'🎲 Surprise me'},
+  {id:'in', label:'🇮🇳 North Indian'},
+  {id:'si', label:'🥥 South Indian'},
+  {id:'ch', label:'🥢 Chinese'},
+  {id:'th', label:'🌶️ Thai'},
+  {id:'ar', label:'🥙 Arabic'},
+  {id:'mx', label:'🌮 Mexican'},
+  {id:'co', label:'🍝 Continental'}
+];
+const STYLES = [
+  {id:'plan', label:'⚡ Plan my full day', sub:'one card, shuffle till happy'},
+  {id:'chat', label:'💬 One meal at a time', sub:'with sass'}
+];
+const KIDMODES = [
+  {id:'h', label:'😇 Health hero day', quip:"Sneaking nutrition past a small, suspicious food critic. Respect."},
+  {id:'f', label:'🍟 Happy tummy day', sub:'fun food, managed portions', quip:"Fun-food diplomacy: they get the taste, you control the damage. Everybody wins."},
+  {id:'b', label:'⚖️ The 50-50 deal', sub:'half healthy, half fun', quip:"The classic parental treaty: eat the healthy lunch, earn the fun snack."}
+];
+
+/* =============== FOOD DB =============== */
+/* d: v/e/n · c: cuisine · acts · w=wheat-y · mu=mushroom · p: ~protein g */
+const DB = {
+breakfast: [
+ {n:'Poha with peanuts + curd', p:12, d:'v', c:'in', acts:['rest','light','gym','sport'], q:'The breakfast that built half of India.'},
+ {n:'Masala oats + buttermilk', p:14, d:'v', c:'in', acts:['rest','light','gym'], q:'Oats, but they went to an Indian wedding.'},
+ {n:'Besan chilla 2 + mint chutney + curd', p:18, d:'v', c:'in', acts:['light','gym','sport'], q:'The pancake\'s desi cousin who does yoga.'},
+ {n:'Moong dal chilla stuffed with paneer', p:26, d:'v', c:'in', acts:['gym','sport'], q:'A chilla with a secret. It\'s paneer. It\'s always paneer.'},
+ {n:'Sprouts chaat + masala chai', p:15, d:'v', c:'in', acts:['rest','light','gym'], q:'Crunchy little protein grenades.'},
+ {n:'Paneer paratha + curd', p:20, d:'v', c:'in', w:1, acts:['light','gym','sport'], q:'Paratha with a protein plot twist.'},
+ {n:'Soya keema toast', p:19, d:'v', c:'in', w:1, acts:['gym','sport'], q:'Soya doing its best keema impression. Nailing it.'},
+ {n:'3 idlis + sambhar + chutney', p:12, d:'v', c:'si', acts:['rest','light','gym','sport'], q:'Steamed, serene, secretly strong.'},
+ {n:'Pesarattu (moong dosa) + ginger chutney', p:18, d:'v', c:'si', acts:['light','gym','sport'], q:'Andhra\'s protein dosa. The insiders\' pick.'},
+ {n:'Upma with veggies + coconut chutney', p:11, d:'v', c:'si', acts:['rest','light'], q:'Soft, warm, wildly underrated.'},
+ {n:'Muesli + milk + nuts + banana', p:16, d:'v', c:'co', acts:['rest','light','gym'], q:'Continental, but we added enough nuts to make it desi.'},
+ {n:'Greek yogurt bowl + fruit + seeds', p:18, d:'v', c:'co', acts:['rest','light','gym'], q:'Looks like a cafe post, costs like home.'},
+ {n:'Peanut-butter banana smoothie', p:22, d:'v', c:'co', acts:['gym','sport'], q:'Drinkable breakfast for people with places to be.'},
+ {n:'Oat-banana pancakes + honey drizzle', p:18, d:'v', c:'co', acts:['light','gym'], q:'Pancakes that passed the nutrition interview.'},
+ {n:'Savory congee with egg ribbons', p:15, d:'e', c:'ch', acts:['rest','light'], q:'Rice porridge, but make it a warm hug.'},
+ {n:'2-egg omelette + 2 toasts', p:16, d:'e', c:'co', w:1, acts:['light','gym','sport'], q:'The international language of breakfast.'},
+ {n:'Egg bhurji + 2 phulkas', p:18, d:'e', c:'in', w:1, acts:['gym','sport'], q:'Scrambled eggs that know how to party.'},
+ {n:'2 boiled eggs + poha', p:18, d:'e', c:'in', acts:['light','gym','sport'], q:'A power couple. Very stable relationship.'},
+ {n:'Shakshuka + 1 pita', p:20, d:'e', c:'ar', w:1, acts:['light','gym','sport'], q:'Eggs poached in drama (and tomatoes).'},
+ {n:'Labneh toast + za\'atar + boiled egg', p:22, d:'e', c:'ar', w:1, acts:['light','gym'], q:'Beirut cafe vibes, home kitchen budget.'},
+ {n:'Mexican scramble with black beans', p:24, d:'e', c:'mx', acts:['gym','sport'], q:'Beans + eggs = the breakfast of tiny champions.'},
+ {n:'Whey smoothie (fruit + almond milk) + 2 eggs', p:48, d:'e', c:'co', acts:['sport','gym'], q:'The heavy artillery. Deploy after real training.'}
+],
+lunch: [
+ {n:'Dal + 2 roti + seasonal sabzi + salad', p:20, d:'v', c:'in', w:1, acts:['rest','light','gym','sport'], q:'The classic thali. Undefeated since forever.'},
+ {n:'Rajma chawal + curd + onions', p:22, d:'v', c:'in', acts:['rest','light','gym','sport'], q:'Not food. An emotion.'},
+ {n:'Chole + rice + salad', p:20, d:'v', c:'in', acts:['light','gym','sport'], q:'Chole: the extrovert of the legume family.'},
+ {n:'Paneer bhurji + 2 roti + kachumbar', p:26, d:'v', c:'in', w:1, acts:['gym','sport'], q:'Bhurji is a lifestyle, not a dish.'},
+ {n:'Soya chunk curry + rice + salad', p:28, d:'v', c:'in', acts:['gym','sport'], q:'Gram for gram, soya out-proteins chicken. Tell your gym bro.'},
+ {n:'Palak paneer + 2 roti + salad', p:24, d:'v', c:'in', w:1, acts:['light','gym','sport'], q:'Popeye walked so palak paneer could run.'},
+ {n:'Kadhi chawal + roasted papad', p:14, d:'v', c:'in', acts:['rest','light'], q:'Comfort in a katori.'},
+ {n:'Khichdi + dahi + ghee + papad', p:16, d:'v', c:'in', acts:['rest','light'], q:'The food equivalent of a weighted blanket.'},
+ {n:'Dal makhani + jeera rice (small!) + salad', p:18, d:'v', c:'in', acts:['rest','light'], q:'Regular dal\'s rich uncle. Visits on good days.'},
+ {n:'Curd rice + pomegranate + sundal', p:14, d:'v', c:'si', acts:['rest','light'], q:'South India\'s answer to air conditioning.'},
+ {n:'Sambhar rice + beans poriyal', p:16, d:'v', c:'si', acts:['rest','light','gym'], q:'A hug from Amma, in lunch form.'},
+ {n:'Veg hakka noodles + chilli paneer (dry)', p:22, d:'v', c:'ch', w:1, acts:['light','gym'], q:'Indo-Chinese: India\'s favourite foreign cuisine that isn\'t foreign.'},
+ {n:'Tofu fried rice + burnt garlic', p:22, d:'v', c:'ch', acts:['light','gym','sport'], q:'Tofu: paneer\'s quiet gym-going cousin.'},
+ {n:'Thai green curry (veg/tofu) + jasmine rice', p:22, d:'v', c:'th', acts:['light','gym','sport'], q:'A tiny holiday in a bowl.'},
+ {n:'Falafel + hummus + tabbouleh bowl', p:20, d:'v', c:'ar', acts:['light','gym'], q:'Chickpeas twice in one bowl. Ambitious. Correct.'},
+ {n:'Paneer shawarma roll + garlic sauce', p:26, d:'v', c:'ar', w:1, acts:['light','gym'], q:'Shawarma energy, vegetarian passport.'},
+ {n:'Rajma-rice burrito bowl + salsa + corn', p:24, d:'v', c:'mx', acts:['light','gym','sport'], q:'Rajma chawal went abroad and came back cooler.'},
+ {n:'Paneer fajita bowl + peppers + guac', p:28, d:'v', c:'mx', acts:['gym','sport'], q:'Sizzling. Literally and emotionally.'},
+ {n:'Bean quesadilla + salsa', p:20, d:'v', c:'mx', w:1, acts:['rest','light'], q:'Cheese and beans holding hands inside a tortilla.'},
+ {n:'Chickpea-feta salad bowl + olives', p:22, d:'v', c:'co', acts:['rest','light','gym'], q:'Mediterranean. Your cardiologist just smiled.'},
+ {n:'Quinoa veg-paneer pulao + buttermilk', p:26, d:'v', c:'co', acts:['gym','sport'], q:'Fancy AND functional.'},
+ {n:'Egg curry + rice + salad', p:22, d:'e', c:'in', acts:['light','gym','sport'], q:'Anda curry: humble outside, blockbuster inside.'},
+ {n:'Egg fried rice + chilli vinegar', p:20, d:'e', c:'ch', acts:['light','gym'], q:'Indo-Chinese, the legal kind.'},
+ {n:'Home chicken curry + rice + salad', p:35, d:'n', c:'in', acts:['light','gym','sport'], q:'Ghar wali chicken curry beats any restaurant. This is law.'},
+ {n:'Fish curry + rice', p:30, d:'n', c:'in', acts:['light','gym','sport'], q:'Omega-3s swimming in your favour.'},
+ {n:'Chicken biryani + raita (ONE plate, hero)', p:30, d:'n', c:'in', acts:['rest','light'], q:'Biryani on a chill day? We\'re not monsters. One plate. ONE.'},
+ {n:'Grilled chicken + dal + salad (skip the rice)', p:38, d:'n', c:'in', acts:['gym','sport'], q:'The "I\'m serious this month" special.'},
+ {n:'Chicken chettinad + rice', p:34, d:'n', c:'si', acts:['gym','sport'], q:'Pepper-heavy, apology-free.'},
+ {n:'Kerala fish moilee + rice', p:30, d:'n', c:'si', acts:['light','gym'], q:'Coconut milk doing the lord\'s work.'},
+ {n:'Kung pao chicken + steamed rice', p:34, d:'n', c:'ch', acts:['gym','sport'], q:'Peanuts in a stir-fry: chaos, but delicious chaos.'},
+ {n:'Thai basil chicken + rice', p:34, d:'n', c:'th', acts:['gym','sport'], q:'Holy basil. Literally its name.'},
+ {n:'Pad thai with chicken/shrimp', p:30, d:'n', c:'th', acts:['light','gym'], q:'Rice noodles that made it big internationally.'},
+ {n:'Chicken shawarma plate + hummus + salad', p:35, d:'n', c:'ar', acts:['light','gym','sport'], q:'The plate version. All the shawarma, none of the drip.'},
+ {n:'Grilled kofta + tabbouleh + toum', p:32, d:'n', c:'ar', acts:['gym','sport'], q:'Garlic sauce so good it needs a warning label.'},
+ {n:'Chicken burrito bowl + beans + guac', p:36, d:'n', c:'mx', acts:['gym','sport'], q:'A bowl with a body count (of macros).'},
+ {n:'Grilled chicken + mashed sweet potato + veg', p:38, d:'n', c:'co', acts:['gym','sport'], q:'Very "athlete on Instagram".'},
+ {n:'Whole-wheat pasta + chicken + red sauce', p:30, d:'n', c:'co', w:1, acts:['light','gym'], q:'Pasta that lifts.'}
+],
+dinner: [
+ {n:'Light dal + 1-2 phulkas + lauki sabzi', p:14, d:'v', c:'in', w:1, acts:['rest','light'], q:'Sleep like a baby, not a boulder.'},
+ {n:'Paneer tikka (home-grilled) + mint chutney + salad', p:28, d:'v', c:'in', acts:['light','gym','sport'], q:'Tandoor optional. Attitude mandatory.'},
+ {n:'Veg soup + grilled paneer cubes', p:24, d:'v', c:'in', acts:['rest','light','gym','sport'], q:'Soup + paneer: the dependable duo.'},
+ {n:'Moong dal chilla 2 + chutney', p:18, d:'v', c:'in', acts:['rest','light','gym'], q:'Light, golden, suspiciously good.'},
+ {n:'Sabzi + 2 roti + dahi (the eternal default)', p:14, d:'v', c:'in', w:1, acts:['rest','light'], q:'The default for a reason.'},
+ {n:'Soya chunk pulao + raita', p:26, d:'v', c:'in', acts:['gym','sport'], q:'Soya sneaking protein into pulao like a ninja.'},
+ {n:'Mushroom matar + 2 roti', p:16, d:'v', c:'in', w:1, mu:1, acts:['rest','light'], q:'Nature\'s little umbrellas, surprisingly meaty.'},
+ {n:'Besan-palak chilla + curd', p:18, d:'v', c:'in', acts:['rest','light','gym','sport'], q:'Green, lean, dinner machine.'},
+ {n:'Rasam + 2-3 idlis', p:12, d:'v', c:'si', acts:['rest','light'], q:'Warm, tangy, vaguely poetic.'},
+ {n:'Clear veg soup + tofu-veggie stir fry', p:22, d:'v', c:'ch', acts:['light','gym','sport'], q:'Dinner plus a light arm workout (the wok).'},
+ {n:'Tom yum soup + tofu', p:18, d:'v', c:'th', acts:['rest','light','gym'], q:'Spicy, sour, and emotionally supportive.'},
+ {n:'Hummus + veggie sticks + 1 pita', p:12, d:'v', c:'ar', w:1, acts:['rest','light'], q:'Mediterranean guest appearance. Very cosmopolitan.'},
+ {n:'Lentil shorba + Arabic salad', p:18, d:'v', c:'ar', acts:['rest','light'], q:'The soup your dadi and a Beirut teta would both approve.'},
+ {n:'Grilled halloumi + fattoush salad', p:24, d:'v', c:'ar', acts:['light','gym'], q:'Cheese that squeaks. Protein that speaks.'},
+ {n:'Taco salad bowl with beans + corn', p:22, d:'v', c:'mx', acts:['rest','light','gym'], q:'A taco that ditched the shell and hit the gym.'},
+ {n:'Zucchini noodles + paneer + pesto', p:20, d:'v', c:'co', acts:['light','gym'], q:'Noodles\' health-conscious stunt double.'},
+ {n:'Greek salad + boiled eggs', p:18, d:'e', c:'co', acts:['rest','light'], q:'Minimalist. Effective. Slightly Aegean.'},
+ {n:'Egg drop soup + garlic greens', p:14, d:'e', c:'ch', acts:['rest','light'], q:'Silky soup, five-minute recipe, zero regrets.'},
+ {n:'Egg bhurji + 1 toast + salad', p:16, d:'e', c:'in', w:1, acts:['light','gym'], q:'Breakfast for dinner. Rebellious. We support it.'},
+ {n:'Light anda curry + 1-2 phulkas', p:20, d:'e', c:'in', w:1, acts:['light','gym'], q:'The weeknight hero nobody thanks enough.'},
+ {n:'Tandoori chicken + salad', p:38, d:'n', c:'in', acts:['gym','sport'], q:'The classic "I train, actually" dinner.'},
+ {n:'Chicken tikka + mint chutney + onion rings', p:36, d:'n', c:'in', acts:['gym','sport','light'], q:'Smoky, juicy, and fully justified.'},
+ {n:'Pepper chicken (dry) + sautéed beans', p:34, d:'n', c:'si', acts:['gym','sport'], q:'South Indian pepper doing cardio on your tongue.'},
+ {n:'Chicken-veg stir fry + small rice', p:34, d:'n', c:'ch', acts:['gym','sport'], q:'Wok fast, eat slow.'},
+ {n:'Chicken thukpa (stew + rice noodles)', p:34, d:'n', c:'ch', acts:['sport','gym'], q:'Recovery you can slurp.'},
+ {n:'Steamed Thai fish + veggies + lime', p:30, d:'n', c:'th', acts:['light','gym','sport'], q:'Delicate. Unlike your training schedule.'},
+ {n:'Larb-style chicken salad (Thai mince)', p:32, d:'n', c:'th', acts:['gym','sport'], q:'A salad that could bench you.'},
+ {n:'Shish tawook + garlic sauce + salad', p:36, d:'n', c:'ar', acts:['gym','sport'], q:'Skewered perfection.'},
+ {n:'Chicken lettuce tacos', p:30, d:'n', c:'mx', acts:['light','gym','sport'], q:'The lettuce is the shell. Mind = blown, carbs = gone.'},
+ {n:'Grilled fish tacos + slaw', p:28, d:'n', c:'mx', w:1, acts:['light','gym'], q:'Beach vibes, no sand in your food.'},
+ {n:'Grilled fish + veggies + lemon butter', p:32, d:'n', c:'co', acts:['light','gym','sport'], q:'Fancy restaurant plate, home kitchen prices.'},
+ {n:'Chicken clear soup + shredded chicken + toast', p:20, d:'n', c:'co', w:1, acts:['rest','light'], q:'The soup every grandmother independently invented.'}
+]
+};
+
+/* Kid DB — m: 'h' healthy, 'f' fun */
+const KIDDB = {
+breakfast: [
+ {n:'Banana-PB "milkshake" + 1 toast', p:12, m:'h', d:'v', q:'It\'s a smoothie wearing a milkshake costume. They\'ll never know.'},
+ {n:'Mini veg idlis + ketchup for dipping', p:8, m:'h', d:'v', q:'Ketchup is a bridge, not a defeat.'},
+ {n:'Egg soldiers (boiled egg + toast sticks)', p:9, m:'h', d:'e', q:'Dipping makes everything 40% more eatable. Science.'},
+ {n:'Chocolate-oat pancakes (secretly oats)', p:10, m:'f', d:'v', q:'The word "chocolate" does all the marketing.'},
+ {n:'Nutella-banana toast (thin swipe, thick banana)', p:6, m:'f', d:'v', q:'The banana-to-Nutella ratio is YOUR superpower.'},
+ {n:'Cheese corn sandwich (grilled)', p:10, m:'f', d:'v', q:'Melted cheese: the universal peace treaty.'}
+],
+lunch: [
+ {n:'Dal-chawal + ghee + cucumber sticks', p:14, m:'h', d:'v', q:'The OG kid fuel. Grandma-certified.'},
+ {n:'Veggie-paneer fried rice (veggies chopped tiny)', p:16, m:'h', d:'v', q:'Camouflage level: expert.'},
+ {n:'Rajma chawal (mash the rajma a bit)', p:16, m:'h', d:'v', q:'Mashing = fewer "what is THIS" investigations.'},
+ {n:'Chicken curry + rice (boneless, no drama)', p:22, m:'h', d:'n', q:'Boneless = one less negotiation.'},
+ {n:'Homemade pizza on pita + hidden veg sauce', p:14, m:'f', d:'v', q:'The veggies are IN the sauce. What veggies? Exactly.'},
+ {n:'Pasta in red sauce + grated paneer on top', p:15, m:'f', d:'v', q:'"Cheese" (it\'s paneer). Shhh.'},
+ {n:'Homemade chicken burger (grilled patty)', p:20, m:'f', d:'n', q:'Burger night, but the patty actually has chicken in it.'},
+ {n:'Veg momos (steamed) + mild chutney', p:10, m:'f', d:'v', q:'Tiny parcels of yes-they\'ll-eat-it.'}
+],
+snack: [
+ {n:'Fruit chaat + a drizzle of honey', p:4, m:'h', d:'v', q:'Nature\'s candy, lightly bribed.'},
+ {n:'Roasted makhana (peri-peri dusted)', p:5, m:'h', d:'v', q:'Popcorn\'s sophisticated cousin.'},
+ {n:'Paneer cubes + fruit toothpick platter', p:10, m:'h', d:'v', q:'Anything on a toothpick is 3x more fun. Rule of the universe.'},
+ {n:'Ragi cookies + milk', p:8, m:'h', d:'v', q:'Cookies with a conscience.'},
+ {n:'Air-fried french fries + ketchup', p:4, m:'f', d:'v', q:'90% of the joy, 40% of the oil.'},
+ {n:'Baked chicken nuggets (homemade)', p:14, m:'f', d:'n', q:'Nuggets you can actually pronounce the ingredients of.'},
+ {n:'Maggi with veggies + egg (the deluxe)', p:11, m:'f', d:'e', q:'We don\'t fight Maggi. We upgrade it.'},
+ {n:'Grilled cheese sandwich triangles', p:10, m:'f', d:'v', q:'Triangles taste better. Ask any child.'}
+],
+dinner: [
+ {n:'Khichdi + ghee + curd', p:12, m:'h', d:'v', q:'Sleep fuel. Bedtime in a bowl.'},
+ {n:'Roti roll with paneer bhurji inside', p:14, m:'h', d:'v', q:'It\'s a wrap! (Their attention span agrees.)'},
+ {n:'Mild egg fried rice', p:14, m:'h', d:'e', q:'Egg hidden in plain sight.'},
+ {n:'Grilled chicken strips + smiley potatoes', p:18, m:'f', d:'n', q:'The smiley faces do 80% of the parenting here.'},
+ {n:'Mini quesadilla + beans + cheese', p:12, m:'f', d:'v', q:'Cheese pulls = clean plates.'},
+ {n:'Steamed chicken momos + soup', p:16, m:'f', d:'n', q:'Dumplings: the food that needs no persuasion.'}
+]
+};
+
+const REJECTS=["Rejected?! Somewhere, a dadi just sighed. Next…","Bold. The kitchen union has noted your complaint. Alternative:","Okay picky, noted forever. Try this:","Wow. That dish had a family. ANYWAY —","Your taste buds, your rules. (Your protein target is watching.)","Theek hai, theek hai. Something else:"];
+const ACCEPTS=["Excellent. Somewhere a mother felt proud and doesn't know why.","Locked in! Kitchen notified. 🫡","Great pick. Your 4pm hungry self says thanks.","Approved ✅ The taste-and-gains committee is pleased.","Waah. Chef kisses fingers."];
+
+/* =============== STATE =============== */
+let S={who:null, act:null, diet:null, cuisine:'any', style:null, kidMode:null, meMode:false,
+       target:0, protein:0, stage:0, optIdx:0, picks:{}, stages:['breakfast','lunch','dinner'],
+       plan:{}, sessionUsed:new Set(), rating:0};
+
+const $=id=>document.getElementById(id);
+function chips(elId, list, cb){
+  const el=$(elId); el.innerHTML='';
+  list.forEach(item=>{
+    const c=document.createElement('div'); c.className='chip';
+    c.innerHTML=item.label+(item.sub?`<small>${item.sub}</small>`:'');
+    c.onclick=()=>{ el.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); cb(item); };
+    el.appendChild(c);
+  });
+}
+function show(id){ $(id).classList.remove('hidden'); $(id).scrollIntoView({behavior:'smooth'}); }
+function hide(...ids){ ids.forEach(i=>$(i).classList.add('hidden')); }
+
+/* me toggle */
+const meT=$('meToggle');
+meT.onclick=()=>{ S.meMode=!S.meMode; meT.classList.toggle('on',S.meMode);
+  meT.textContent=S.meMode?'👤 me: ON':'👤 just me';
+  if(S.meMode){ S.target=120; }
+};
+
+/* flow */
+chips('whoChips', WHO, w=>{
+  S.who=w.id;
+  hide('stepAct','stepDiet','stepCuisine','stepStyle','stepKid','stepKidDiet','planSection','chatSection','doneSection');
+  if(w.id==='adult') show('stepAct'); else show('stepKid');
+});
+chips('actChips', ACTIVITIES, a=>{
+  S.act=a.id; S.target=S.meMode?120:a.target; S.actQuip=a.quip;
+  if(S.meMode){ S.diet='nonveg'; show('stepCuisine'); } else show('stepDiet');
+});
+chips('dietChips', DIETS, d=>{ S.diet=d.id; S.dietQuip=d.quip; show('stepCuisine'); });
+chips('cuisineChips', CUISINES, c=>{ S.cuisine=c.id; show('stepStyle'); });
+chips('styleChips', STYLES, st=>{
+  S.style=st.id; S.sessionUsed=new Set(); S.protein=0; S.picks={};
+  hide('planSection','chatSection','doneSection');
+  if(st.id==='plan'){ buildPlan(); } else { startChat(); }
+});
+chips('kidChips', KIDMODES, k=>{ S.kidMode=k.id; S.kidQuip=k.quip; show('stepKidDiet'); });
+chips('kidDietChips', DIETS, d=>{ S.diet=d.id; buildKidPlan(); });
+
+/* =============== POOLS =============== */
+function dietOk(m){ if(S.diet==='veg')return m.d==='v'; if(S.diet==='egg')return m.d!=='n'; return true; }
+function pool(stage){
+  let o=DB[stage].filter(m=>dietOk(m)&&m.acts.includes(S.act));
+  if(S.cuisine!=='any') { const cs=o.filter(m=>m.c===S.cuisine); if(cs.length>=2) o=cs; else if(cs.length) o=cs.concat(o.filter(m=>m.c!==S.cuisine).slice(0,3)); }
+  if(S.meMode) o=o.filter(m=>!m.mu&&!m.w);
+  if(!o.length) o=DB[stage].filter(m=>dietOk(m)&&(!S.meMode||(!m.mu&&!m.w)));
+  return o;
+}
+function pick(stage, avoid=new Set()){
+  const o=pool(stage).filter(m=>!S.sessionUsed.has(m.n)&&!avoid.has(m.n));
+  const src=o.length?o:pool(stage);
+  return src[Math.floor(Math.random()*src.length)];
+}
+
+/* =============== FULL-DAY PLAN =============== */
+function buildPlan(){
+  S.plan={};
+  ['breakfast','lunch','dinner'].forEach(st=>{ S.plan[st]=pick(st); });
+  /* nudge toward target: if short, swap lowest for highest-protein alternative */
+  let total=Object.values(S.plan).reduce((s,m)=>s+m.p,0);
+  if(total<S.target*0.85){
+    const stLow=Object.keys(S.plan).sort((a,b)=>S.plan[a].p-S.plan[b].p)[0];
+    const best=pool(stLow).slice().sort((a,b)=>b.p-a.p)[0];
+    if(best) S.plan[stLow]=best;
+  }
+  renderPlan();
+  $('planTitle').textContent='⚡ Your Day Plan'+(S.meMode?' (owner preset)':'');
+  $('planSub').textContent='Shuffle till it sparks joy. Then lock it and inform the kitchen ministry.';
+  show('planSection');
+}
+function renderPlan(){
+  const box=$('planMeals'); box.innerHTML='';
+  let total=0;
+  Object.entries(S.plan).forEach(([st,m])=>{
+    total+=m.p;
+    const div=document.createElement('div'); div.className='plan-meal';
+    div.innerHTML=`<div class="info"><div class="label">${st}</div><div class="dish">${m.n}</div><div class="pq">~${m.p}g protein · ${m.q}</div></div>`;
+    const b=document.createElement('button'); b.className='swap'; b.textContent='🔁'; b.title='Swap this one';
+    b.onclick=()=>{ const avoid=new Set(Object.values(S.plan).map(x=>x.n)); S.plan[st]=pick(st,avoid); renderPlan(); };
+    div.appendChild(b); box.appendChild(div);
+  });
+  $('pbarPlan').style.width=Math.min(100,total/S.target*100)+'%';
+  $('pcountPlan').textContent=`${total} / ${S.target}g`;
+}
+function shufflePlan(){ Object.values(S.plan).forEach(m=>S.sessionUsed.add(m.n)); buildPlan(); }
+function acceptPlan(){
+  S.picks={...S.plan}; S.protein=Object.values(S.plan).reduce((s,m)=>s+m.p,0);
+  finish('plan');
+}
+
+/* =============== KID PLAN =============== */
+function kidPool(stage){
+  let o=KIDDB[stage].filter(m=>dietOk(m));
+  if(S.kidMode==='h') { const h=o.filter(m=>m.m==='h'); if(h.length) o=h; }
+  if(S.kidMode==='f') { const f=o.filter(m=>m.m==='f'); if(f.length) o=f; }
+  return o;
+}
+function buildKidPlan(){
+  S.target=30; S.plan={}; S.stagesKid=['breakfast','lunch','snack','dinner'];
+  S.stagesKid.forEach(st=>{
+    let o=kidPool(st);
+    if(S.kidMode==='b'){ /* 50-50: healthy meals, fun snack */
+      const want=(st==='snack'||st==='dinner')?'f':'h';
+      const sub=KIDDB[st].filter(m=>dietOk(m)&&m.m===want); if(sub.length) o=sub;
+    }
+    S.plan[st]=o[Math.floor(Math.random()*o.length)];
+  });
+  renderKidPlan();
+  $('planTitle').textContent='🧒 The Kid Deal';
+  $('planSub').textContent=S.kidQuip+' Protein goal for most kids: ~25–40g/day. Swap anything they\'d veto.';
+  show('planSection');
+}
+function renderKidPlan(){
+  const box=$('planMeals'); box.innerHTML='';
+  let total=0;
+  Object.entries(S.plan).forEach(([st,m])=>{
+    total+=m.p;
+    const div=document.createElement('div'); div.className='plan-meal';
+    div.innerHTML=`<div class="info"><div class="label">${st} ${m.m==='f'?'· 🎉 fun':'· 😇 healthy'}</div><div class="dish">${m.n}</div><div class="pq">~${m.p}g protein · ${m.q}</div></div>`;
+    const b=document.createElement('button'); b.className='swap'; b.textContent='🔁';
+    b.onclick=()=>{ const o=kidPool(st).filter(x=>x.n!==m.n); if(o.length) S.plan[st]=o[Math.floor(Math.random()*o.length)]; renderKidPlan(); };
+    div.appendChild(b); box.appendChild(div);
+  });
+  $('pbarPlan').style.width=Math.min(100,total/S.target*100)+'%';
+  $('pcountPlan').textContent=`${total} / ~${S.target}g`;
+}
+
+/* =============== CHAT MODE =============== */
+const chatEl=$('chat');
+function bot(html,withButtons=false,meal=null){
+  const b=document.createElement('div'); b.className='bubble bot'; b.innerHTML=html;
+  if(withButtons){
+    const btns=document.createElement('div'); btns.className='btns';
+    const y=document.createElement('button'); y.className='yes'; y.textContent='Yes chef 👨‍🍳';
+    const n=document.createElement('button'); n.className='no'; n.textContent='Nah, next 🙅';
+    y.onclick=()=>accept(meal,b); n.onclick=()=>reject(b);
+    btns.append(y,n); b.appendChild(btns);
+  }
+  chatEl.appendChild(b); b.scrollIntoView({behavior:'smooth',block:'end'});
+}
+function meB(t){ const b=document.createElement('div'); b.className='bubble me'; b.textContent=t; chatEl.appendChild(b); }
+function startChat(){
+  S.stage=0; S.optIdx=0; chatEl.innerHTML='';
+  show('chatSection'); updateBar();
+  bot(S.actQuip||'Let\'s eat well today.');
+  if(S.meMode) bot("Owner preset: high protein, easy on wheat, mushrooms banned. Don't ask. 🍄🚫");
+  else if(S.dietQuip) bot(S.dietQuip);
+  setTimeout(offer,600);
+}
+function offer(){
+  const st=S.stages[S.stage];
+  const o=pool(st).filter(m=>!S.sessionUsed.has(m.n));
+  const src=o.length?o:pool(st);
+  const m=src[S.optIdx%src.length];
+  bot(`<b>${st[0].toUpperCase()+st.slice(1)}:</b> <span class="meal-name">${m.n}</span><br><span class="protein">~${m.p}g protein</span><br>${m.q}`,true,m);
+}
+function accept(m,b){
+  b.querySelector('.btns').remove(); meB('Yes chef 👨‍🍳');
+  S.picks[S.stages[S.stage]]=m; S.protein+=m.p; S.sessionUsed.add(m.n);
+  updateBar(); bot(ACCEPTS[Math.floor(Math.random()*ACCEPTS.length)]);
+  S.stage++; S.optIdx=0;
+  if(S.stage<S.stages.length) setTimeout(offer,650); else setTimeout(()=>finish('chat'),750);
+}
+function reject(b){
+  b.querySelector('.btns').remove(); meB('Nah, next 🙅'); b.classList.add('shake');
+  S.optIdx++; bot(REJECTS[Math.floor(Math.random()*REJECTS.length)]);
+  setTimeout(offer,650);
+}
+function updateBar(){
+  $('pbar').style.width=(S.target?Math.min(100,S.protein/S.target*100):0)+'%';
+  $('pcount').textContent=`${S.protein} / ${S.target}g`;
+}
+
+/* =============== FINISH =============== */
+function finish(mode){
+  const total=S.protein||Object.values(S.plan).reduce((s,m)=>s+m.p,0);
+  const isKid=S.who==='kid';
+  const gap=S.target-total;
+  const verdict=isKid? "Balanced-ish, happy-ish. That's parenting victory."
+    : gap<=0?"Protein target: SMASHED 💪"
+    : gap<=15?`Almost there — a bowl of curd or a handful of peanuts covers the last ${gap}g.`
+    :`~${total}g of ${S.target}g. A glass of milk/chaas, sprouts or an egg somewhere and you're golden.`;
+  const lines=Object.entries(S.picks.breakfast?S.picks:S.plan).map(([st,m])=>`${st==='breakfast'?'🍳':st==='lunch'?'🍱':st==='snack'?'🍿':'🍲'} ${st[0].toUpperCase()+st.slice(1)}: ${m.n}`).join('\n');
+  const s=`🍛 DIET RECCO — Food Brief${isKid?' (Kid Edition)':''}
+${isKid?('Strategy: '+KIDMODES.find(k=>k.id===S.kidMode).label):('Day: '+ACTIVITIES.find(a=>a.id===S.act).label+' · '+DIETS.find(d=>d.id===S.diet).label+(S.cuisine!=='any'?' · '+CUISINES.find(c=>c.id===S.cuisine).label:''))}
+${lines}
+💪 Protein: ~${total}g (target ${S.target}g)
+${verdict}`;
+  $('summary').textContent=s;
+  show('doneSection');
+}
+function copyBrief(ev){
+  const t=$('summary').textContent;
+  if(navigator.clipboard) navigator.clipboard.writeText(t);
+  ev.target.textContent='Copied! 📨'; setTimeout(()=>{ev.target.textContent='Copy the brief 📤';},2000);
+}
+document.querySelectorAll('#stars span').forEach(s=>{
+  s.onclick=()=>{ S.rating=+s.dataset.v;
+    document.querySelectorAll('#stars span').forEach(x=>x.classList.toggle('lit',+x.dataset.v<=S.rating)); };
+});
+function sendFeedback(){
+  const stars=S.rating?'⭐'.repeat(S.rating):'(no rating yet, rude)';
+  const msg=`I just tried Diet Recco! ${stars}\nWhat I liked: \nWhat was meh: \nWould I use this daily: \nMy brief:\n${$('summary').textContent}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+</script>
+</body>
+</html>
